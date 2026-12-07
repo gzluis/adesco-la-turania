@@ -178,26 +178,80 @@
     if (image.complete && !image.naturalWidth) hideImage();
   });
 
-  // Mostrar únicamente las fotografías disponibles.
-  document.querySelectorAll('[data-campaign-photo], [data-gallery-photo]').forEach(figure => {
+  // Las fotografías de portada se muestran cuando terminan de cargar.
+  document.querySelectorAll('[data-campaign-photo]').forEach(figure => {
     const image = figure.querySelector('img');
-    const isGallery = figure.hasAttribute('data-gallery-photo');
-    if (!isGallery) figure.parentElement.classList.add('no-photo');
+    figure.parentElement.classList.add('no-photo');
     function showPhoto() {
       if (!image.naturalWidth) return;
       figure.hidden = false;
-      if (isGallery) {
-        document.getElementById('galeria').hidden = false;
-        document.querySelectorAll('[data-gallery-link]').forEach(link => { link.hidden = false; });
-      } else {
-        figure.parentElement.classList.remove('no-photo');
-      }
+      figure.parentElement.classList.remove('no-photo');
     }
-    // Cargar aunque la figura esté inicialmente oculta.
     image.loading = 'eager';
     image.addEventListener('load', showPhoto);
     if (image.complete) showPhoto();
   });
+
+  // Galería ampliable; los enlaces siguen funcionando sin JavaScript.
+  const gallery = document.querySelector('.gallery-grid');
+  const viewer = document.querySelector('[data-gallery-dialog]');
+  if (gallery) {
+    const figures = Array.from(gallery.querySelectorAll('[data-gallery-photo]'));
+    figures.forEach(figure => {
+      const image = figure.querySelector('img');
+      function hidePhoto() { figure.hidden = true; }
+      image.addEventListener('error', hidePhoto);
+      if (image.complete && !image.naturalWidth) hidePhoto();
+    });
+
+    if (viewer && typeof viewer.showModal === 'function') {
+      const largeImage = viewer.querySelector('[data-gallery-image]');
+      const caption = viewer.querySelector('figcaption');
+      const position = viewer.querySelector('[data-gallery-position]');
+      const closeButton = viewer.querySelector('[data-gallery-close]');
+      let current = null;
+      let opener = null;
+      function available() { return figures.filter(figure => !figure.hidden); }
+      function show(figure) {
+        const items = available();
+        if (!items.includes(figure)) return;
+        current = figure;
+        const thumb = figure.querySelector('img');
+        largeImage.src = figure.querySelector('a').href;
+        largeImage.alt = thumb.alt;
+        caption.textContent = figure.querySelector('figcaption').textContent;
+        position.textContent = (items.indexOf(figure) + 1) + ' de ' + items.length;
+      }
+      function move(step) {
+        const items = available();
+        if (!items.length) return;
+        const index = items.indexOf(current);
+        show(items[(index + step + items.length) % items.length]);
+      }
+      figures.forEach(figure => {
+        const link = figure.querySelector('a');
+        link.addEventListener('click', event => {
+          if (event.ctrlKey || event.metaKey || event.shiftKey || event.altKey) return;
+          event.preventDefault();
+          opener = link;
+          show(figure);
+          viewer.showModal();
+          closeButton.focus();
+        });
+      });
+      closeButton.addEventListener('click', () => viewer.close());
+      viewer.querySelector('[data-gallery-prev]').addEventListener('click', () => move(-1));
+      viewer.querySelector('[data-gallery-next]').addEventListener('click', () => move(1));
+      viewer.addEventListener('keydown', event => {
+        if (event.key === 'ArrowLeft' || event.key === 'ArrowRight') {
+          event.preventDefault();
+          move(event.key === 'ArrowLeft' ? -1 : 1);
+        }
+      });
+      viewer.addEventListener('click', event => { if (event.target === viewer) viewer.close(); });
+      viewer.addEventListener('close', () => { if (opener) opener.focus(); });
+    }
+  }
 
   const share = document.querySelector('[data-share]');
   if (share && ['https:', 'http:'].includes(location.protocol)) {
