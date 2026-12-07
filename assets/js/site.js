@@ -51,11 +51,12 @@
   // Resultados verificados; null significa que no hay una cifra publicada.
   const campaign = window.LA_TURANIA_DATA || {};
   let reportVisible = false;
-  for (const [key, value] of [['juguetes', campaign.juguetesRecibidos], ['beneficiarios', campaign.ninosBeneficiados]]) {
+  for (const [key, value] of [['juguetes', campaign.juguetesRecibidos], ['beneficiarios', campaign.beneficiariosTotales], ['ninas', campaign.ninasBeneficiadas], ['ninos', campaign.ninosBeneficiados]]) {
     if (!Number.isSafeInteger(value) || value < 0) continue;
     document.querySelectorAll('[data-count="' + key + '"]').forEach(el => {
       el.textContent = new Intl.NumberFormat('es-SV').format(value);
-      el.closest('[data-metric]').hidden = false;
+      const metric = el.closest('[data-metric]');
+      if (metric) metric.hidden = false;
       reportVisible = true;
     });
   }
@@ -167,7 +168,7 @@
   }
 
   // Si una imagen no está disponible, el texto conserva todo su espacio.
-  document.querySelectorAll('.photo img').forEach(image => {
+  document.querySelectorAll('.photo:not([data-campaign-photo]) img').forEach(image => {
     function hideImage() {
       const figure = image.closest('figure');
       figure.hidden = true;
@@ -175,6 +176,27 @@
     }
     image.addEventListener('error', hideImage);
     if (image.complete && !image.naturalWidth) hideImage();
+  });
+
+  // Mostrar únicamente las fotografías disponibles.
+  document.querySelectorAll('[data-campaign-photo], [data-gallery-photo]').forEach(figure => {
+    const image = figure.querySelector('img');
+    const isGallery = figure.hasAttribute('data-gallery-photo');
+    if (!isGallery) figure.parentElement.classList.add('no-photo');
+    function showPhoto() {
+      if (!image.naturalWidth) return;
+      figure.hidden = false;
+      if (isGallery) {
+        document.getElementById('galeria').hidden = false;
+        document.querySelectorAll('[data-gallery-link]').forEach(link => { link.hidden = false; });
+      } else {
+        figure.parentElement.classList.remove('no-photo');
+      }
+    }
+    // Cargar aunque la figura esté inicialmente oculta.
+    image.loading = 'eager';
+    image.addEventListener('load', showPhoto);
+    if (image.complete) showPhoto();
   });
 
   const share = document.querySelector('[data-share]');

@@ -178,3 +178,13 @@ input, select { width: 100%; min-height: 48px; border: 1px solid #829187; color:
 .activity-result:first-of-type { border-top: 1px solid var(--line); }
 .metrics dd > span:not(.metric-value) { display: block; font: 14px/1.5 Arial, sans-serif; color: var(--muted); margin-top: 7px; }
 .card-body .actions .button { margin-top: 0; }
+
+/* Registro fotográfico de la campaña */
+.campaign-facts { grid-template-columns: repeat(auto-fit, minmax(min(180px,100%),1fr)); }
+.campaign-summary { margin-top: 22px; padding: 18px 20px; border-left: 3px solid var(--green); background: #fff; }
+.gallery-grid { display: grid; grid-template-columns: repeat(3,minmax(0,1fr)); gap: 22px 16px; margin-top: 28px; }
+.gallery-grid figure { min-width: 0; }
+.gallery-grid img { display: block; width: 100%; aspect-ratio: 4/3; object-fit: cover; border: 1px solid var(--line); }
+.gallery-grid figcaption { font-size: 13px; color: var(--muted); margin-top: 8px; }
+@media (max-width: 900px) { .gallery-grid { grid-template-columns: repeat(2,minmax(0,1fr)); } }
+@media (max-width: 650px) { .gallery-grid, .campaign-facts { grid-template-columns: 1fr; } }
